@@ -51,7 +51,7 @@ package_requirements() {
 wait_for_port() {
   local name="$1" host="$2" port="$3"
   local j=0
-  while ! nc -z "$host" "$port" >/dev/null 2>&1 < /dev/null; do
+  while ! (echo > /dev/tcp/"$host"/"$port") >/dev/null 2>&1; do
     j=$((j+1))
     if [ $j -ge $TRY_LOOP ]; then
       echo >&2 "$(date) - $host:$port still not reachable, giving up"
@@ -132,7 +132,7 @@ case "$1" in
     export AIRFLOW__CORE__LOAD_EXAMPLES="False"
 
     install_requirements
-    airflow db init
+    airflow db migrate
     if [ "$AIRFLOW__CORE__EXECUTOR" = "LocalExecutor" ] || [ "$AIRFLOW__CORE__EXECUTOR" = "SequentialExecutor" ]; then
       # With the "Local" and "Sequential" executors it should all run in one container.
       airflow scheduler &
@@ -145,7 +145,7 @@ case "$1" in
   resetdb)
     airflow db reset -y
     sleep 2
-    airflow db init
+    airflow db migrate
     ;;
   test-requirements)
     # if S3_REQUIREMENTS_PATH
